@@ -21,6 +21,7 @@ import {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const isViewer = user?.role === "viewer";
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -162,18 +163,20 @@ export default function Dashboard() {
             </p>
           </div>
 
-          <button
-            onClick={() => {
-              setEditingProject(null);
-              setProjectForm({ title: "", description: "" });
-              setModalError("");
-              setIsProjectModalOpen(true);
-            }}
-            className="btn-primary !w-auto !py-2.5 !px-4 !my-0 text-xs shadow-md shadow-[#00A0C8]/20"
-          >
-            <Plus size={16} />
-            <span>New Project</span>
-          </button>
+          {!isViewer && (
+            <button
+              onClick={() => {
+                setEditingProject(null);
+                setProjectForm({ title: "", description: "" });
+                setModalError("");
+                setIsProjectModalOpen(true);
+              }}
+              className="btn-primary !w-auto !py-2.5 !px-4 !my-0 text-xs shadow-md shadow-[#00A0C8]/20"
+            >
+              <Plus size={16} />
+              <span>New Project</span>
+            </button>
+          )}
         </div>
 
         {/* Search & Filter Bar */}
@@ -212,20 +215,24 @@ export default function Dashboard() {
               No Projects Found
             </h4>
             <p className="text-xs text-slate-400 mt-1 max-w-xs mb-5">
-              Create your first project to start organizing tickets and sprints.
+              {isViewer
+                ? "You do not have access to any projects yet."
+                : "Create your first project to start organizing tickets and sprints."}
             </p>
-            <button
-              onClick={() => {
-                setEditingProject(null);
-                setProjectForm({ title: "", description: "" });
-                setModalError("");
-                setIsProjectModalOpen(true);
-              }}
-              className="btn-primary !w-auto !py-2 !px-4 text-xs"
-            >
-              <Plus size={15} />
-              <span>Create Project</span>
-            </button>
+            {!isViewer && (
+              <button
+                onClick={() => {
+                  setEditingProject(null);
+                  setProjectForm({ title: "", description: "" });
+                  setModalError("");
+                  setIsProjectModalOpen(true);
+                }}
+                className="btn-primary !w-auto !py-2 !px-4 text-xs"
+              >
+                <Plus size={15} />
+                <span>Create Project</span>
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -233,7 +240,7 @@ export default function Dashboard() {
               <ProjectCard
                 key={project._id}
                 project={project}
-                isOwner={project.owner?._id === user?._id || project.owner === user?._id}
+                isOwner={!isViewer && (project.owner?._id === user?._id || project.owner === user?._id)}
                 onEdit={(p) => {
                   setEditingProject(p);
                   setProjectForm({

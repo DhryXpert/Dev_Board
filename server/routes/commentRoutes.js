@@ -5,13 +5,15 @@ const {
   getCommentsByTicket,
   deleteComment,
 } = require("../controllers/commentController");
-const { protect } = require("../middleware/authMiddleware");
+const { protect, authorizeRoles } = require("../middleware/authMiddleware");
+
+const canWrite = authorizeRoles("admin", "developer");
 
 router.use(protect);
 
-router.post("/", addComment);
+router.post("/", canWrite, addComment);
 router.get("/ticket/:ticketId", getCommentsByTicket);
-router.delete("/:id", deleteComment);
+router.delete("/:id", canWrite, deleteComment);
 
 module.exports = router;
 

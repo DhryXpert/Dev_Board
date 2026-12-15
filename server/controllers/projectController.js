@@ -1,5 +1,8 @@
 const Project = require("../models/Project");
 const User = require("../models/User");
+const Ticket = require("../models/Ticket");
+const Comment = require("../models/Comment");
+const { hasProjectAccess, runInTransaction } = require("../utils/projectAccess");
 
 // Create Project
 exports.createProject = async (req, res) => {
@@ -54,6 +57,10 @@ exports.getProjectById = async (req, res) => {
       return res.status(404).json({ message: "Project not found" });
     }
 
+    if (!hasProjectAccess(project, req.user._id)) {
+      return res.status(403).json({ message: "Not authorized to view this project" });
+    }
+
     res.status(200).json(project);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -103,7 +110,18 @@ exports.deleteProject = async (req, res) => {
       return res.status(403).json({ message: "Only the owner can delete this project" });
     }
 
-    await Project.findByIdAndDelete(req.params.id);
+    await runInTransaction(async (session) => {
+      const sessionOpts = session ? { session } : {};
+      const tickets = await Ticket.find({ projectId: project._id }, "_id", sessionOpts);
+      const ticketIds = tickets.map((t) => t._id);
+
+      if (ticketIds.length > 0) {
+        await Comment.deleteMany({ ticketId: { $in: ticketIds } }, sessionOpts);
+      }
+      await Ticket.deleteMany({ projectId: project._id }, sessionOpts);
+      await Project.findByIdAndDelete(req.params.id, sessionOpts);
+    });
+
     res.status(200).json({ message: "Project deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });

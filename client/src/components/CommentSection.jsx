@@ -11,6 +11,7 @@ import {
 
 export default function CommentSection({ ticketId }) {
   const { user } = useAuth();
+  const isViewer = user?.role === "viewer";
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState("");
   const [loading, setLoading] = useState(true);
@@ -82,31 +83,37 @@ export default function CommentSection({ ticketId }) {
       )}
 
       {/* Comment Input */}
-      <form onSubmit={handleSubmit} className="mb-4">
-        <div className="relative">
-          <textarea
-            rows={2}
-            value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            placeholder="Write a comment or update..."
-            className="w-full bg-slate-50 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-xs outline-none focus:border-[#00A0C8] transition resize-none placeholder:text-slate-400"
-          />
-          <div className="flex justify-end mt-1.5">
-            <button
-              type="submit"
-              disabled={submitting || !newComment.trim()}
-              className="btn-primary !w-auto !py-1.5 !px-3 !my-0 text-xs shrink-0 flex items-center gap-1.5"
-            >
-              {submitting ? (
-                <Loader2 size={13} className="animate-spin" />
-              ) : (
-                <Send size={13} />
-              )}
-              <span>Comment</span>
-            </button>
+      {isViewer ? (
+        <p className="mb-4 text-[11px] text-slate-400 bg-slate-50 dark:bg-[#181824] border border-slate-100 dark:border-slate-800/80 rounded-xl px-3 py-2">
+          Read-only access: Viewers cannot post comments.
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} className="mb-4">
+          <div className="relative">
+            <textarea
+              rows={2}
+              value={newComment}
+              onChange={(e) => setNewComment(e.target.value)}
+              placeholder="Write a comment or update..."
+              className="w-full bg-slate-50 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-xs outline-none focus:border-[#00A0C8] transition resize-none placeholder:text-slate-400"
+            />
+            <div className="flex justify-end mt-1.5">
+              <button
+                type="submit"
+                disabled={submitting || !newComment.trim()}
+                className="btn-primary !w-auto !py-1.5 !px-3 !my-0 text-xs shrink-0 flex items-center gap-1.5"
+              >
+                {submitting ? (
+                  <Loader2 size={13} className="animate-spin" />
+                ) : (
+                  <Send size={13} />
+                )}
+                <span>Comment</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      )}
 
       {/* Comments List */}
       {loading ? (
@@ -147,7 +154,7 @@ export default function CommentSection({ ticketId }) {
                     </span>
                   </div>
 
-                  {isAuthor && (
+                  {isAuthor && !isViewer && (
                     <button
                       onClick={() => handleDelete(comment._id)}
                       title="Delete comment"

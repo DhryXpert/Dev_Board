@@ -9,17 +9,21 @@ const {
   addTeamMember,
   removeTeamMember,
 } = require("../controllers/projectController");
-const { protect } = require("../middleware/authMiddleware");
+const { protect, authorizeRoles } = require("../middleware/authMiddleware");
+
+const canWrite = authorizeRoles("admin", "developer");
 
 // All routes are protected by auth middleware
-router.post("/", protect, createProject);
-router.get("/", protect, getProjects);
-router.get("/:id", protect, getProjectById);
-router.put("/:id", protect, updateProject);
-router.delete("/:id", protect, deleteProject);
+router.use(protect);
+
+router.post("/", canWrite, createProject);
+router.get("/", getProjects);
+router.get("/:id", getProjectById);
+router.put("/:id", canWrite, updateProject);
+router.delete("/:id", canWrite, deleteProject);
 
 // Team member routes
-router.post("/:id/members", protect, addTeamMember);
-router.delete("/:id/members/:memberId", protect, removeTeamMember);
+router.post("/:id/members", canWrite, addTeamMember);
+router.delete("/:id/members/:memberId", canWrite, removeTeamMember);
 
 module.exports = router;

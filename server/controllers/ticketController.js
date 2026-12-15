@@ -1,14 +1,18 @@
 const Ticket = require("../models/Ticket");
-const Project = require("../models/Project");
+const Comment = require("../models/Comment");
+const {
+  hasProjectAccess,
+  getAuthorizedProject,
+  runInTransaction,
+} = require("../utils/projectAccess");
 
-// Helper to check if current user is owner or member of the project
-const verifyProjectAccess = async (projectId, userId) => {
-  const project = await Project.findById(projectId);
-  if (!project) return null;
-  const hasAccess =
-    project.owner.equals(userId) ||
-    project.teamMembers.some((memberId) => memberId.equals(userId));
-  return hasAccess ? project : false;
+const canModifyTicket = (project, ticket, user, { allowAssignee = false } = {}) => {
+  const isOwner = project.owner.equals(user._id);
+  const isCreator = ticket.createdBy.equals(user._id);
+  const isAdmin = user.role === "admin";
+  const isAssignee =
+    allowAssignee && ticket.assignee && ticket.assignee.equals(user._id);
+  return isOwner || isCreator || isAdmin || isAssignee;
 };
 
 // @desc    Create a new ticket
@@ -21,12 +25,15 @@ exports.createTicket = async (req, res) => {
       return res.status(400).json({ message: "Title and Project ID are required" });
     }
 
-    const project = await verifyProjectAccess(projectId, req.user._id);
-    if (project === null) {
-      return res.status(404).json({ message: "Project not found" });
+    const { project, error } = await getAuthorizedProject(projectId, req.user._id);
+    if (error) {
+      return res.status(error.status).json({ message: error.message });
     }
-    if (project === false) {
-      return res.status(403).json({ message: "Not authorized to add tickets to this project" });
+
+    if (assignee && !hasProjectAccess(project, assignee)) {
+      return res.status(400).json({
+        message: "Assignee must be a member or owner of this project",
+      });
     }
 
     const ticket = await Ticket.create({
@@ -56,12 +63,9 @@ exports.getTicketsByProject = async (req, res) => {
     const { projectId } = req.params;
     const { search, status, priority, assignee, sort } = req.query;
 
-    const project = await verifyProjectAccess(projectId, req.user._id);
-    if (project === null) {
-      return res.status(404).json({ message: "Project not found" });
-    }
-    if (project === false) {
-      return res.status(403).json({ message: "Not authorized to view tickets for this project" });
+    const { project, error } = await getAuthorizedProject(projectId, req.user._id);
+    if (error) {
+      return res.status(error.status).json({ message: error.message });
     }
 
     // Build dynamic query
@@ -119,20 +123,23 @@ exports.updateTicket = async (req, res) => {
       return res.status(404).json({ message: "Ticket not found" });
     }
 
-    const project = await verifyProjectAccess(ticket.projectId, req.user._id);
-    if (!project) {
-      return res.status(403).json({ message: "Not authorized to update this ticket" });
+    const { project, error } = await getAuthorizedProject(ticket.projectId, req.user._id);
+    if (error) {
+      return res.status(error.status === 404 ? 403 : error.status).json({
+        message: "Not authorized to update this ticket",
+      });
     }
 
     // Authorization: Project owner, ticket creator, assignee, or workspace admin
-    const isOwner = project.owner.equals(req.user._id);
-    const isCreator = ticket.createdBy.equals(req.user._id);
-    const isAssignee = ticket.assignee && ticket.assignee.equals(req.user._id);
-    const isAdmin = req.user.role === "admin";
-
-    if (!isOwner && !isCreator && !isAssignee && !isAdmin) {
+    if (!canModifyTicket(project, ticket, req.user, { allowAssignee: true })) {
       return res.status(403).json({
         message: "Only the project owner, ticket creator, or assignee can edit this ticket",
+      });
+    }
+
+    if (assignee !== undefined && assignee && !hasProjectAccess(project, assignee)) {
+      return res.status(400).json({
+        message: "Assignee must be a member or owner of this project",
       });
     }
 
@@ -165,19 +172,23 @@ exports.assignTicket = async (req, res) => {
       return res.status(404).json({ message: "Ticket not found" });
     }
 
-    const project = await verifyProjectAccess(ticket.projectId, req.user._id);
-    if (!project) {
-      return res.status(403).json({ message: "Not authorized to modify this ticket" });
+    const { project, error } = await getAuthorizedProject(ticket.projectId, req.user._id);
+    if (error) {
+      return res.status(error.status === 404 ? 403 : error.status).json({
+        message: "Not authorized to modify this ticket",
+      });
     }
 
     // Authorization: Project owner, ticket creator, or workspace admin
-    const isOwner = project.owner.equals(req.user._id);
-    const isCreator = ticket.createdBy.equals(req.user._id);
-    const isAdmin = req.user.role === "admin";
-
-    if (!isOwner && !isCreator && !isAdmin) {
+    if (!canModifyTicket(project, ticket, req.user)) {
       return res.status(403).json({
         message: "Only the project owner or ticket creator can assign users to this ticket",
+      });
+    }
+
+    if (assignee && !hasProjectAccess(project, assignee)) {
+      return res.status(400).json({
+        message: "Assignee must be a member or owner of this project",
       });
     }
 
@@ -204,23 +215,25 @@ exports.deleteTicket = async (req, res) => {
       return res.status(404).json({ message: "Ticket not found" });
     }
 
-    const project = await verifyProjectAccess(ticket.projectId, req.user._id);
-    if (!project) {
-      return res.status(403).json({ message: "Not authorized to delete this ticket" });
+    const { project, error } = await getAuthorizedProject(ticket.projectId, req.user._id);
+    if (error) {
+      return res.status(error.status === 404 ? 403 : error.status).json({
+        message: "Not authorized to delete this ticket",
+      });
     }
 
     // Authorization: Only the project owner, ticket creator, or workspace admin can delete
-    const isOwner = project.owner.equals(req.user._id);
-    const isCreator = ticket.createdBy.equals(req.user._id);
-    const isAdmin = req.user.role === "admin";
-
-    if (!isOwner && !isCreator && !isAdmin) {
+    if (!canModifyTicket(project, ticket, req.user)) {
       return res.status(403).json({
         message: "Only the project owner or ticket creator can delete this ticket",
       });
     }
 
-    await Ticket.findByIdAndDelete(req.params.id);
+    await runInTransaction(async (session) => {
+      const sessionOpts = session ? { session } : {};
+      await Comment.deleteMany({ ticketId: ticket._id }, sessionOpts);
+      await Ticket.findByIdAndDelete(req.params.id, sessionOpts);
+    });
     res.status(200).json({ message: "Ticket deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });

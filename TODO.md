@@ -25,16 +25,16 @@
 
 ### 1.1 Authorization & Data Consistency Fixes
 
-- [ ] **Enforce membership check on `GET /api/projects/:id`** (`server/controllers/projectController.js`)
-  - [ ] Verify requester is either `project.owner` or present in `project.teamMembers`; return `403 Forbidden` otherwise
-- [ ] **Validate ticket assignee belongs to workspace** (`server/controllers/ticketController.js`)
-  - [ ] Verify `assignee` ObjectId is either `project.owner` or in `project.teamMembers` inside `createTicket`, `updateTicket`, and `assignTicket`
-- [ ] **Implement cascading deletes with MongoDB transactions**
-  - [ ] Delete all associated `Ticket` and `Comment` records when deleting a project (`deleteProject`)
-  - [ ] Delete all associated `Comment` records when deleting a ticket (`deleteTicket`)
-  - [ ] Wrap multi-collection deletes in `mongoose.startSession()` transactions with automatic rollback on failure
-- [ ] **Enforce User Role permissions on API & UI**
-  - [ ] Block `viewer` role from mutating projects, tickets, or comments across backend controllers (currently `User.role` supports `"viewer"` in schema without route restrictions)
+- [x] **Enforce membership check on `GET /api/projects/:id`** (`server/controllers/projectController.js`)
+  - [x] Verify requester is either `project.owner` or present in `project.teamMembers`; return `403 Forbidden` otherwise
+- [x] **Validate ticket assignee belongs to workspace** (`server/controllers/ticketController.js`)
+  - [x] Verify `assignee` ObjectId is either `project.owner` or in `project.teamMembers` inside `createTicket`, `updateTicket`, and `assignTicket`
+- [x] **Implement cascading deletes with MongoDB transactions**
+  - [x] Delete all associated `Ticket` and `Comment` records when deleting a project (`deleteProject`)
+  - [x] Delete all associated `Comment` records when deleting a ticket (`deleteTicket`)
+  - [x] Wrap multi-collection deletes in `mongoose.startSession()` transactions with automatic rollback on failure
+- [x] **Enforce User Role permissions on API & UI**
+  - [x] Block `viewer` role from mutating projects, tickets, or comments across backend controllers (currently `User.role` supports `"viewer"` in schema without route restrictions)
 
 ### 1.2 Input Validation, Sanitization & API Hardening
 

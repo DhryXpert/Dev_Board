@@ -1,16 +1,21 @@
 import React from "react";
 import { Draggable } from "@hello-pangea/dnd";
 import { PriorityBadge, StatusBadge } from "./TicketBadges";
-import { Calendar, Trash2, Edit3, GripVertical } from "lucide-react";
+import { Calendar, Trash2, Edit3, GripVertical, Eye } from "lucide-react";
 
 export default function KanbanTicketCard({
   ticket,
   index,
   onEdit,
   onDelete,
+  isReadOnly = false,
 }) {
   return (
-    <Draggable draggableId={ticket._id} index={index}>
+    <Draggable
+      draggableId={ticket._id}
+      index={index}
+      isDragDisabled={isReadOnly}
+    >
       {(provided, snapshot) => (
         <div
           ref={provided.innerRef}
@@ -24,13 +29,15 @@ export default function KanbanTicketCard({
           {/* Header: Priority & Drag Handle + Actions */}
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-1.5">
-              <span
-                {...provided.dragHandleProps}
-                className="text-slate-400 hover:text-[#00A0C8] dark:hover:text-[#00A0C8] cursor-grab active:cursor-grabbing p-0.5 rounded"
-                title="Drag to reorder"
-              >
-                <GripVertical size={14} />
-              </span>
+              {!isReadOnly && (
+                <span
+                  {...provided.dragHandleProps}
+                  className="text-slate-400 hover:text-[#00A0C8] dark:hover:text-[#00A0C8] cursor-grab active:cursor-grabbing p-0.5 rounded"
+                  title="Drag to reorder"
+                >
+                  <GripVertical size={14} />
+                </span>
+              )}
               <PriorityBadge priority={ticket.priority} />
             </div>
 
@@ -38,13 +45,13 @@ export default function KanbanTicketCard({
               {onEdit && (
                 <button
                   onClick={() => onEdit(ticket)}
-                  title="Edit Ticket"
+                  title={isReadOnly ? "View Ticket" : "Edit Ticket"}
                   className="p-1 rounded text-slate-400 hover:text-[#00A0C8] hover:bg-[#00A0C8]/10 dark:hover:bg-slate-800 transition cursor-pointer"
                 >
-                  <Edit3 size={13} />
+                  {isReadOnly ? <Eye size={13} /> : <Edit3 size={13} />}
                 </button>
               )}
-              {onDelete && (
+              {onDelete && !isReadOnly && (
                 <button
                   onClick={() => onDelete(ticket._id)}
                   title="Delete Ticket"

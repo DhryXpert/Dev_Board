@@ -28,6 +28,7 @@ export default function ProjectDetails() {
   const { projectId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isViewer = user?.role === "viewer";
   const toast = useToast();
 
   const [allProjects, setAllProjects] = useState([]);
@@ -271,13 +272,15 @@ export default function ProjectDetails() {
                 <h1 className="text-xl font-bold text-slate-900 dark:text-white">
                   {project?.title}
                 </h1>
-                <button
-                  onClick={() => openCreateModal("To Do")}
-                  className="btn-primary !w-auto !py-1.5 !px-3 !my-0 text-xs shadow-md shadow-[#00A0C8]/20 flex items-center gap-1.5"
-                >
-                  <Plus size={14} />
-                  <span>New Ticket</span>
-                </button>
+                {!isViewer && (
+                  <button
+                    onClick={() => openCreateModal("To Do")}
+                    className="btn-primary !w-auto !py-1.5 !px-3 !my-0 text-xs shadow-md shadow-[#00A0C8]/20 flex items-center gap-1.5"
+                  >
+                    <Plus size={14} />
+                    <span>New Ticket</span>
+                  </button>
+                )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
                 {project?.description || "No project description provided."}
@@ -400,10 +403,11 @@ export default function ProjectDetails() {
         {viewMode === "kanban" ? (
           <KanbanBoard
             tickets={filteredTickets}
-            onDragEnd={handleDragEnd}
+            onDragEnd={isViewer ? () => {} : handleDragEnd}
             onEditTicket={openEditModal}
-            onDeleteTicket={openDeleteDialog}
-            onNewTicket={(columnStatus) => openCreateModal(columnStatus)}
+            onDeleteTicket={isViewer ? undefined : openDeleteDialog}
+            onNewTicket={isViewer ? undefined : (columnStatus) => openCreateModal(columnStatus)}
+            isReadOnly={isViewer}
           />
         ) : (
           /* View Mode 2: Traditional Grid Cards */
@@ -418,15 +422,19 @@ export default function ProjectDetails() {
               <p className="text-xs text-slate-400 mt-1 max-w-xs mb-5">
                 {searchQuery || selectedStatus !== "All" || selectedPriority !== "All"
                   ? "Try adjusting your search or filters."
+                  : isViewer
+                  ? "No tickets have been added to this project yet."
                   : "Create your first ticket to track bugs, tasks, or features."}
               </p>
-              <button
-                onClick={() => openCreateModal("To Do")}
-                className="btn-primary !w-auto !py-2 !px-4 text-xs"
-              >
-                <Plus size={15} />
-                <span>Create Ticket</span>
-              </button>
+              {!isViewer && (
+                <button
+                  onClick={() => openCreateModal("To Do")}
+                  className="btn-primary !w-auto !py-2 !px-4 text-xs"
+                >
+                  <Plus size={15} />
+                  <span>Create Ticket</span>
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -435,8 +443,9 @@ export default function ProjectDetails() {
                   key={ticket._id}
                   ticket={ticket}
                   onEdit={openEditModal}
-                  onDelete={openDeleteDialog}
-                  onStatusChange={handleStatusChange}
+                  onDelete={isViewer ? undefined : openDeleteDialog}
+                  onStatusChange={isViewer ? undefined : handleStatusChange}
+                  isReadOnly={isViewer}
                 />
               ))}
             </div>
@@ -448,7 +457,13 @@ export default function ProjectDetails() {
       <Modal
         isOpen={isTicketModalOpen}
         onClose={() => setIsTicketModalOpen(false)}
-        title={editingTicket ? "Edit Ticket" : "Create New Ticket"}
+        title={
+          isViewer
+            ? "Ticket Details"
+            : editingTicket
+            ? "Edit Ticket"
+            : "Create New Ticket"
+        }
       >
         {modalError && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 flex items-center gap-2 text-xs">
@@ -465,12 +480,13 @@ export default function ProjectDetails() {
             <input
               type="text"
               required
+              disabled={isViewer}
               placeholder="e.g. Implement drag and drop on Kanban"
               value={ticketForm.title}
               onChange={(e) =>
                 setTicketForm({ ...ticketForm, title: e.target.value })
               }
-              className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 text-xs outline-none focus:border-[#00A0C8] transition"
+              className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 text-xs outline-none focus:border-[#00A0C8] transition disabled:opacity-70"
             />
           </div>
 
@@ -480,12 +496,13 @@ export default function ProjectDetails() {
             </label>
             <textarea
               rows={3}
+              disabled={isViewer}
               placeholder="Details or steps to reproduce..."
               value={ticketForm.description}
               onChange={(e) =>
                 setTicketForm({ ...ticketForm, description: e.target.value })
               }
-              className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 text-xs outline-none focus:border-[#00A0C8] transition"
+              className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 text-xs outline-none focus:border-[#00A0C8] transition disabled:opacity-70"
             />
           </div>
 
@@ -495,11 +512,12 @@ export default function ProjectDetails() {
                 Priority
               </label>
               <select
+                disabled={isViewer}
                 value={ticketForm.priority}
                 onChange={(e) =>
                   setTicketForm({ ...ticketForm, priority: e.target.value })
                 }
-                className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#00A0C8] cursor-pointer"
+                className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#00A0C8] cursor-pointer disabled:opacity-70"
               >
                 <option value="Low">Low</option>
                 <option value="Medium">Medium</option>
@@ -513,11 +531,12 @@ export default function ProjectDetails() {
                 Status
               </label>
               <select
+                disabled={isViewer}
                 value={ticketForm.status}
                 onChange={(e) =>
                   setTicketForm({ ...ticketForm, status: e.target.value })
                 }
-                className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#00A0C8] cursor-pointer"
+                className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#00A0C8] cursor-pointer disabled:opacity-70"
               >
                 <option value="To Do">To Do</option>
                 <option value="In Progress">In Progress</option>
@@ -531,11 +550,12 @@ export default function ProjectDetails() {
               Assignee
             </label>
             <select
+              disabled={isViewer}
               value={ticketForm.assignee}
               onChange={(e) =>
                 setTicketForm({ ...ticketForm, assignee: e.target.value })
               }
-              className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#00A0C8] cursor-pointer"
+              className="w-full bg-slate-100 dark:bg-[#181822] text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs outline-none focus:border-[#00A0C8] cursor-pointer disabled:opacity-70"
             >
               <option value="">Unassigned</option>
               {project?.teamMembers?.map((m) => (
@@ -552,15 +572,17 @@ export default function ProjectDetails() {
               onClick={() => setIsTicketModalOpen(false)}
               className="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
-              Cancel
+              {isViewer ? "Close" : "Cancel"}
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="btn-primary !w-auto !py-2 !px-4 !my-0 text-xs"
-            >
-              {isSubmitting ? "Saving..." : editingTicket ? "Save Changes" : "Create Ticket"}
-            </button>
+            {!isViewer && (
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="btn-primary !w-auto !py-2 !px-4 !my-0 text-xs"
+              >
+                {isSubmitting ? "Saving..." : editingTicket ? "Save Changes" : "Create Ticket"}
+              </button>
+            )}
           </div>
         </form>
 

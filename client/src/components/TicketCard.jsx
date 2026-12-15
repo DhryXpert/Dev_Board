@@ -1,8 +1,14 @@
 import React from "react";
 import { PriorityBadge, StatusBadge } from "./TicketBadges";
-import { Calendar, Trash2, Edit3, UserCheck, MessageSquare } from "lucide-react";
+import { Calendar, Trash2, Edit3, Eye } from "lucide-react";
 
-export default function TicketCard({ ticket, onEdit, onDelete, onStatusChange }) {
+export default function TicketCard({
+  ticket,
+  onEdit,
+  onDelete,
+  onStatusChange,
+  isReadOnly = false,
+}) {
   return (
     <div className="card hover:border-[#00A0C8]/50 dark:hover:border-[#00A0C8]/50 transition-all duration-200 group flex flex-col justify-between">
       <div>
@@ -17,13 +23,13 @@ export default function TicketCard({ ticket, onEdit, onDelete, onStatusChange })
             {onEdit && (
               <button
                 onClick={() => onEdit(ticket)}
-                title="Edit Ticket"
+                title={isReadOnly ? "View Ticket" : "Edit Ticket"}
                 className="p-1 rounded text-slate-400 hover:text-[#00A0C8] hover:bg-[#00A0C8]/10 dark:hover:bg-slate-800 transition cursor-pointer"
               >
-                <Edit3 size={13} />
+                {isReadOnly ? <Eye size={13} /> : <Edit3 size={13} />}
               </button>
             )}
-            {onDelete && (
+            {onDelete && !isReadOnly && (
               <button
                 onClick={() => onDelete(ticket._id)}
                 title="Delete Ticket"
@@ -58,7 +64,7 @@ export default function TicketCard({ ticket, onEdit, onDelete, onStatusChange })
 
         {/* Quick status cycle or date */}
         <div className="flex items-center gap-2">
-          {onStatusChange ? (
+          {onStatusChange && !isReadOnly ? (
             <select
               value={ticket.status}
               onChange={(e) => onStatusChange(ticket._id, e.target.value)}

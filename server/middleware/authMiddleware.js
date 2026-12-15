@@ -35,5 +35,18 @@ const protect = async (req, res, next) => {
   }
 };
 
-module.exports = { protect };
+// Middleware to restrict write routes by user role
+const authorizeRoles = (...allowedRoles) => {
+  return (req, res, next) => {
+    const role = req.user?.role || "developer";
+    if (!allowedRoles.includes(role)) {
+      return res.status(403).json({
+        message: `Role '${role}' is not permitted to perform this action`,
+      });
+    }
+    next();
+  };
+};
+
+module.exports = { protect, authorizeRoles };
 

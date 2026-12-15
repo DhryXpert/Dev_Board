@@ -1,20 +1,14 @@
 const Comment = require("../models/Comment");
 const Ticket = require("../models/Ticket");
-const Project = require("../models/Project");
+const { getAuthorizedProject } = require("../utils/projectAccess");
 
 // Helper to check access
 const verifyTicketAccess = async (ticketId, userId) => {
   const ticket = await Ticket.findById(ticketId);
   if (!ticket) return null;
 
-  const project = await Project.findById(ticket.projectId);
-  if (!project) return false;
-
-  const hasAccess =
-    project.owner.equals(userId) ||
-    project.teamMembers.some((memberId) => memberId.equals(userId));
-
-  return hasAccess ? ticket : false;
+  const { error } = await getAuthorizedProject(ticket.projectId, userId);
+  return error ? false : ticket;
 };
 
 // @desc    Add comment to a ticket

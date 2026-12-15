@@ -36,6 +36,7 @@ export default function KanbanBoard({
   onEditTicket,
   onDeleteTicket,
   onNewTicket,
+  isReadOnly = false,
 }) {
   return (
     <DragDropContext onDragEnd={onDragEnd}>
@@ -104,6 +105,7 @@ export default function KanbanBoard({
                           index={index}
                           onEdit={onEditTicket}
                           onDelete={onDeleteTicket}
+                          isReadOnly={isReadOnly}
                         />
                       ))
                     )}
