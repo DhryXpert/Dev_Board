@@ -8,14 +8,14 @@
 
 ## Completed Baseline (v1.0.0)
 
-- [x] Stateless JWT authentication with `bcryptjs` password hashing (`server/controllers/authcontroller.js`)
-- [x] Project workspaces CRUD and collaborator membership management (`server/controllers/projectController.js`)
-- [x] Ticket CRUD, priority/status lifecycle, and user assignment (`server/controllers/ticketController.js`)
-- [x] Interactive Kanban drag-and-drop board (`@hello-pangea/dnd`) with optimistic status updates and Grid view switcher
-- [x] Threaded ticket comments with author attribution and deletion (`server/controllers/commentController.js`)
-- [x] Multi-criteria client filtering and keyword search
-- [x] Custom confirmation dialog (`DeleteAlert`), global toast manager, and dark/light theme persistence
-- [x] Serverless production deployment on Vercel (Frontend + Express API) with MongoDB Atlas connection caching and Vercel Speed Insights
+- [X] Stateless JWT authentication with `bcryptjs` password hashing (`server/controllers/authcontroller.js`)
+- [X] Project workspaces CRUD and collaborator membership management (`server/controllers/projectController.js`)
+- [X] Ticket CRUD, priority/status lifecycle, and user assignment (`server/controllers/ticketController.js`)
+- [X] Interactive Kanban drag-and-drop board (`@hello-pangea/dnd`) with optimistic status updates and Grid view switcher
+- [X] Threaded ticket comments with author attribution and deletion (`server/controllers/commentController.js`)
+- [X] Multi-criteria client filtering and keyword search
+- [X] Custom confirmation dialog (`DeleteAlert`), global toast manager, and dark/light theme persistence
+- [X] Serverless production deployment on Vercel (Frontend + Express API) with MongoDB Atlas connection caching and Vercel Speed Insights
 
 ---
 
@@ -23,32 +23,32 @@
 
 > Findings identified during codebase audit of `server/` and `client/` that must be resolved before scaling traffic or onboarding external teams.
 
-### 1.1 Authorization & Data Consistency Fixes
+1.1 Authorization & Data Consistency Fixes
 
-- [x] **Enforce membership check on `GET /api/projects/:id`** (`server/controllers/projectController.js`)
-  - [x] Verify requester is either `project.owner` or present in `project.teamMembers`; return `403 Forbidden` otherwise
-- [x] **Validate ticket assignee belongs to workspace** (`server/controllers/ticketController.js`)
-  - [x] Verify `assignee` ObjectId is either `project.owner` or in `project.teamMembers` inside `createTicket`, `updateTicket`, and `assignTicket`
-- [x] **Implement cascading deletes with MongoDB transactions**
-  - [x] Delete all associated `Ticket` and `Comment` records when deleting a project (`deleteProject`)
-  - [x] Delete all associated `Comment` records when deleting a ticket (`deleteTicket`)
-  - [x] Wrap multi-collection deletes in `mongoose.startSession()` transactions with automatic rollback on failure
-- [x] **Enforce User Role permissions on API & UI**
-  - [x] Block `viewer` role from mutating projects, tickets, or comments across backend controllers (currently `User.role` supports `"viewer"` in schema without route restrictions)
+- [X] **Enforce membership check on `GET /api/projects/:id`** (`server/controllers/projectController.js`)
+  - [X] Verify requester is either `project.owner` or present in `project.teamMembers`; return `403 Forbidden` otherwise
+- [X] **Validate ticket assignee belongs to workspace** (`server/controllers/ticketController.js`)
+  - [X] Verify `assignee` ObjectId is either `project.owner` or in `project.teamMembers` inside `createTicket`, `updateTicket`, and `assignTicket`
+- [X] **Implement cascading deletes with MongoDB transactions**
+  - [X] Delete all associated `Ticket` and `Comment` records when deleting a project (`deleteProject`)
+  - [X] Delete all associated `Comment` records when deleting a ticket (`deleteTicket`)
+  - [X] Wrap multi-collection deletes in `mongoose.startSession()` transactions with automatic rollback on failure
+- [X] **Enforce User Role permissions on API & UI**
+  - [X] Block `viewer` role from mutating projects, tickets, or comments across backend controllers (currently `User.role` supports `"viewer"` in schema without route restrictions)
 
 ### 1.2 Input Validation, Sanitization & API Hardening
 
-- [ ] **Add MongoDB ObjectId validation middleware**
-  - [ ] Validate `:id`, `:projectId`, `:ticketId`, and `:memberId` route params via `mongoose.Types.ObjectId.isValid()` and return `400 Bad Request` instead of `500` CastErrors
-- [ ] **Prevent Regular Expression Denial of Service (ReDoS)**
-  - [ ] Escape special regex characters in the `search` query parameter inside `getTicketsByProject` (`server/controllers/ticketController.js`) or migrate to MongoDB `$text` index search
-- [ ] **Add declarative schema validation**
-  - [ ] Introduce `zod` or `express-validator` schemas for auth, project, ticket, and comment request bodies
-- [ ] **Harden Express HTTP & Abuse Protections** (`server/server.js`)
-  - [ ] Install and configure `helmet` for secure HTTP response headers
-  - [ ] Replace wildcard `cors()` with an explicit `ALLOWED_ORIGINS` allowlist driven by environment variables
-  - [ ] Add rate limiting on `/api/auth/login` and `/api/auth/register` (serverless-compatible store via Upstash Redis or in-memory fallback)
-  - [ ] Implement a centralized Express global error-handling middleware with standardized JSON error payloads
+- [X] **Add MongoDB ObjectId validation middleware**
+  - [X] Validate `:id`, `:projectId`, `:ticketId`, and `:memberId` route params via `mongoose.Types.ObjectId.isValid()` and return `400 Bad Request` instead of `500` CastErrors
+- [X] **Prevent Regular Expression Denial of Service (ReDoS)**
+  - [X] Escape special regex characters in the `search` query parameter inside `getTicketsByProject` (`server/controllers/ticketController.js`) or migrate to MongoDB `$text` index search
+- [X] **Add declarative schema validation**
+  - [X] Introduce `zod` or `express-validator` schemas for auth, project, ticket, and comment request bodies
+- [X] **Harden Express HTTP & Abuse Protections** (`server/server.js`)
+  - [X] Install and configure `helmet` for secure HTTP response headers
+  - [X] Replace wildcard `cors()` with an explicit `ALLOWED_ORIGINS` allowlist driven by environment variables
+  - [X] Add rate limiting on `/api/auth/login` and `/api/auth/register` (serverless-compatible store via Upstash Redis or in-memory fallback)
+  - [X] Implement a centralized Express global error-handling middleware with standardized JSON error payloads
 
 ### 1.3 Frontend Reliability & UI Consistency
 

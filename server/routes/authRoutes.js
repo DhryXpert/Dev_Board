@@ -6,10 +6,13 @@ const {
   getUserInfo,
 } = require("../controllers/authcontroller");
 const { protect } = require("../middleware/authMiddleware");
+const { validateBody } = require("../middleware/validateMiddleware");
+const { authRateLimiter } = require("../middleware/rateLimitMiddleware");
+const { registerSchema, loginSchema } = require("../validators/schemas");
 
-// Public routes
-router.post("/register", registerUser);
-router.post("/login", loginUser);
+// Public routes (rate-limited & schema-validated)
+router.post("/register", authRateLimiter, validateBody(registerSchema), registerUser);
+router.post("/login", authRateLimiter, validateBody(loginSchema), loginUser);
 
 // Protected routes (require valid JWT)
 router.get("/me", protect, getUserInfo);

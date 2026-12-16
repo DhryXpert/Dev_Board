@@ -6,6 +6,9 @@ const {
   runInTransaction,
 } = require("../utils/projectAccess");
 
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const canModifyTicket = (project, ticket, user, { allowAssignee = false } = {}) => {
   const isOwner = project.owner.equals(user._id);
   const isCreator = ticket.createdBy.equals(user._id);
@@ -61,7 +64,8 @@ exports.createTicket = async (req, res) => {
 exports.getTicketsByProject = async (req, res) => {
   try {
     const { projectId } = req.params;
-    const { search, status, priority, assignee, sort } = req.query;
+    const { search, status, priority, assignee, sort } =
+      req.validatedQuery || req.query;
 
     const { project, error } = await getAuthorizedProject(projectId, req.user._id);
     if (error) {
@@ -90,9 +94,9 @@ exports.getTicketsByProject = async (req, res) => {
       }
     }
 
-    // Keyword search across title and description
+    // Keyword search across title and description (escaped to prevent ReDoS)
     if (search && search.trim()) {
-      const searchRegex = new RegExp(search.trim(), "i");
+      const searchRegex = new RegExp(escapeRegex(search.trim()), "i");
       query.$or = [{ title: searchRegex }, { description: searchRegex }];
     }
 
