@@ -6,12 +6,11 @@ export default function ProtectedRoute() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-3 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin" />
+      <div className="min-h-screen bg-[#fcfbfc] dark:bg-[#0f0f14] flex items-center justify-center transition-colors duration-300">
+        <div className="w-8 h-8 border-3 border-[#00A0C8]/20 border-t-[#00A0C8] rounded-full animate-spin" />
       </div>
     );
   }
 
   return user ? <Outlet /> : <Navigate to="/login" replace />;
 }
-

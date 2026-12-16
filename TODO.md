@@ -52,15 +52,15 @@
 
 ### 1.3 Frontend Reliability & UI Consistency
 
-- [ ] **Replace browser-native confirmation dialog** (`client/src/pages/Dashboard.jsx`)
-  - [ ] Replace `window.confirm` in `handleDeleteProject` with the reusable `DeleteAlert` modal component
-- [ ] **Fix theme color inconsistency on route guard** (`client/src/components/ProtectedRoute.jsx`)
-  - [ ] Update loading screen background (`bg-slate-950`) and spinner accent (`border-indigo-500`) to use dark/light theme tokens and `#00A0C8`
-- [ ] **Add global HTTP 401 session-expiry interceptor** (`client/src/api/axios.js`)
-  - [ ] Intercept `401 Unauthorized` responses, clear stale tokens from `localStorage`, show an informational toast, and redirect cleanly to `/login`
-- [ ] **Add React Error Boundaries & data fetch recovery**
-  - [ ] Wrap main routes in an `ErrorBoundary` fallback screen
-  - [ ] Display structured error states with a "Retry" button on `Dashboard.jsx` and `ProjectDetails.jsx` instead of failing silently to console
+- [x] **Replace browser-native confirmation dialog** (`client/src/pages/Dashboard.jsx`)
+  - [x] Replace `window.confirm` in `handleDeleteProject` with the reusable `DeleteAlert` modal component
+- [x] **Fix theme color inconsistency on route guard** (`client/src/components/ProtectedRoute.jsx`)
+  - [x] Update loading screen background (`bg-slate-950`) and spinner accent (`border-indigo-500`) to use dark/light theme tokens and `#00A0C8`
+- [x] **Add global HTTP 401 session-expiry interceptor** (`client/src/api/axios.js`)
+  - [x] Intercept `401 Unauthorized` responses, clear stale tokens from `localStorage`, show an informational toast, and redirect cleanly to `/login`
+- [x] **Add React Error Boundaries & data fetch recovery**
+  - [x] Wrap main routes in an `ErrorBoundary` fallback screen
+  - [x] Display structured error states with a "Retry" button on `Dashboard.jsx` and `ProjectDetails.jsx` instead of failing silently to console
 
 ---
 

@@ -5,6 +5,7 @@ import { useToast } from "../context/ToastContext";
 import AppLayout from "../components/AppLayout";
 import Breadcrumbs from "../components/Breadcrumbs";
 import Modal from "../components/Modal";
+import DeleteAlert from "../components/DeleteAlert";
 import ProjectCard from "../components/ProjectCard";
 import API from "../api/axios";
 import {
@@ -15,8 +16,7 @@ import {
   Trash2,
   AlertCircle,
   Loader2,
-  Layers,
-  Sparkles,
+  RefreshCw,
 } from "lucide-react";
 
 export default function Dashboard() {
@@ -27,7 +27,12 @@ export default function Dashboard() {
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Delete confirmation state
+  const [deleteProjectId, setDeleteProjectId] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Modals state
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
@@ -44,10 +49,14 @@ export default function Dashboard() {
   const fetchProjects = async () => {
     try {
       setLoading(true);
+      setFetchError("");
       const { data } = await API.get("/projects");
       setProjects(data);
     } catch (err) {
-      console.error("Error fetching projects", err);
+      setFetchError(
+        err.response?.data?.message ||
+          "Unable to load projects. Please check your connection and try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -86,16 +95,24 @@ export default function Dashboard() {
     }
   };
 
-  // Handle Delete Project
-  const handleDeleteProject = async (projectId) => {
-    if (!window.confirm("Are you sure you want to delete this project?")) return;
+  // Handle Delete Project (with custom confirmation modal)
+  const handleDeleteProject = (projectId) => {
+    setDeleteProjectId(projectId);
+  };
+
+  const handleConfirmDeleteProject = async () => {
+    if (!deleteProjectId) return;
+    setIsDeleting(true);
 
     try {
-      await API.delete(`/projects/${projectId}`);
-      setProjects((prev) => prev.filter((p) => p._id !== projectId));
+      await API.delete(`/projects/${deleteProjectId}`);
+      setProjects((prev) => prev.filter((p) => p._id !== deleteProjectId));
+      setDeleteProjectId(null);
       toast.success("Project deleted successfully");
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to delete project");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -205,6 +222,25 @@ export default function Dashboard() {
           <div className="flex flex-col items-center justify-center py-20 gap-3 text-slate-400">
             <Loader2 size={28} className="animate-spin text-[#00A0C8]" />
             <p className="text-xs">Loading projects...</p>
+          </div>
+        ) : fetchError ? (
+          <div className="card text-center py-14 flex flex-col items-center justify-center border-red-200/80 dark:border-red-900/40">
+            <div className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center mb-3">
+              <AlertCircle size={24} />
+            </div>
+            <h4 className="font-semibold text-slate-900 dark:text-white text-base">
+              Failed to Load Projects
+            </h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mb-5">
+              {fetchError}
+            </p>
+            <button
+              onClick={fetchProjects}
+              className="btn-primary !w-auto !py-2 !px-4 !my-0 text-xs"
+            >
+              <RefreshCw size={14} />
+              <span>Retry</span>
+            </button>
           </div>
         ) : filteredProjects.length === 0 ? (
           <div className="card text-center py-16 flex flex-col items-center justify-center border-dashed border-gray-200 dark:border-slate-800">
@@ -425,6 +461,16 @@ export default function Dashboard() {
           </div>
         </div>
       </Modal>
+
+      {/* Delete Project Confirmation Modal */}
+      <DeleteAlert
+        isOpen={Boolean(deleteProjectId)}
+        onClose={() => setDeleteProjectId(null)}
+        onConfirm={handleConfirmDeleteProject}
+        title="Delete Project"
+        message="Are you sure you want to delete this project? All associated tickets and comments will also be permanently removed."
+        isDeleting={isDeleting}
+      />
     </AppLayout>
   );
 }
